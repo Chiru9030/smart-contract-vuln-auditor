@@ -1,0 +1,9 @@
+{
+    "name": "smart-contract-vuln-auditor",
+    "version": "1.0.0",
+    "description": "Static Analyzer for Solidity smart contracts",
+    "main": "auditor.js",
+    "scripts": {
+        "start": "node auditor.js"
+    }
+}
