@@ -1,48 +1,78 @@
-# Smart Contract Vulnerability Auditor
+# Smart Contract Vulnerability Auditor (`v1.0.0`)
 
-A Node.js security tool that statically analyzes Solidity smart contracts (`.sol`) for common developer pitfalls and known security vulnerabilities.
+![Node.js](https://img.shields.io/badge/Node.js-22%2B%20SQLite%20WAL-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Solidity](https://img.shields.io/badge/Solidity-SWC--101..124%20Analyzer-A78BFA?style=for-the-badge&logo=solidity&logoColor=white)
+![SARIF](https://img.shields.io/badge/SARIF-v2.1.0%20Export-22D3EE?style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-Non--Root%20Read--Only-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-Hardened%20Manifests-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 
-## 📖 Complete Brief
-Smart contract vulnerabilities can lead to millions of dollars in stolen funds because the code is immutable once deployed to the blockchain. This project is a static analysis tool (linter) designed to scan Solidity source code before deployment. It utilizes pattern-matching heuristics (Regular Expressions) to detect some of the most infamous smart contract flaws, including:
-- **Reentrancy Attacks:** Where an external contract is allowed to recursively call back into the original function before state changes are resolved.
-- **Tx.Origin Phishing:** Where the deprecated `tx.origin` variable is used for authorization instead of `msg.sender`.
-- **Timestamp Dependence:** Where miners could potentially manipulate block timestamps.
+A Web3 smart-contract security analyzer and interactive workbench detecting Solidity **SWC-101 through SWC-124** vulnerabilities (`Reentrancy`, `tx.origin`, arbitrary `delegatecall`, unchecked low-level calls, timestamp dependence, pre-0.8 arithmetic overflow, floating pragmas, missing zero-address checks) with **SARIF v2.1.0** export and **Node 22 SQLite WAL** persistence.
 
-## ✨ Features
-- **Static Code Analysis:** Scans `.sol` fles without needing to compile them or deploy them to a testnet.
-- **Actionable Remediation Advice:** Not only flags the exact line of the vulnerability but also provides developer advice on how to fix it.
-- **Mock Contract Included:** Comes bundled with `MockVulnerable.sol`, a heavily flawed dummy contract to demonstrate the tool's effectiveness immediately.
+## Live Demo & Screenshots
 
-## 🛠 Prerequisites
-- Node.js
+![Smart Contract Auditor Console Screenshot](docs/screenshot.png)
 
-## 🚀 How to Run
+<details>
+<summary>Watch Live Vulnerable vs Hardened Vault Analysis & SARIF Walkthrough (GIF)</summary>
 
-1. **Navigate to the auditor directory:**
-   ```bash
-   cd ./smart-contract-vuln-auditor/
-   ```
+![Smart Contract Auditor Live Demo](docs/demo.gif)
 
-2. **Run the auditor against the mock contract:**
-   ```bash
-   node auditor.js
-   ```
-   *By default, the script scans the bundled `MockVulnerable.sol` file.*
+</details>
 
-3. **Run the auditor against your own contract:**
-   You can pass the path to any Solidity file as an argument:
-   ```bash
-   node auditor.js path/to/MyContract.sol
-   ```
+## Architecture
 
-4. **Expected Output:**
-   The CLI will output the discovered vulnerabilities, their severity, line numbers, and remediation advice:
-   ```text
-   [*] Auditing Smart Contract: MockVulnerable.sol
+```mermaid
+flowchart LR
+  CLI["CLI: node auditor.js SampleVault.sol --sarif"] --> ENG["Solidity SWC Static Analyzer"]
+  UI["Web3 Audit Workbench (CSP-Strict)"] -->|Bearer JWT / X-API-Key| API["Express 5 + Helmet CSP + Rate Limiter"]
+  API --> AUTH["scrypt + HS256 JWT Middleware"]
+  AUTH --> ZOD["Zod Request Validator"]
+  ZOD --> ENG
+  ENG --> SARIF["SARIF v2.1.0 Serializer"]
+  SARIF --> DB[("Node 22 SQLite WAL (contract_audits + contract_findings)")]
+```
 
-   [CRITICAL] Vuln ID: REENTRANCY
-     -> Line 6: msg.sender.call{value: bal}("");
-     -> Advice: Usage of .call{value: ...} found. Ensure state variables are updated BEFORE the external call to prevent Reentrancy attacks.
-   ...
-   [*] Audit Complete. Total Vulnerabilities Found: 3
-   ```
+## Quick Start
+
+### 1. Local Setup (Node 22+)
+
+```bash
+cp .env.example .env
+npm install
+npm test
+
+# Web workbench + API
+npm start
+
+# CLI audit (exits non-zero on CRITICAL SWC findings)
+node auditor.js contracts/HardenedVault.sol
+node auditor.js contracts/SampleVault.sol --sarif
+```
+
+### 2. Docker (`--read-only` Non-Root)
+
+```bash
+docker compose up --build -d
+```
+
+Or run standalone container using `.env`:
+
+```bash
+docker build -t smart-contract-vuln-auditor:v1.0.0 .
+docker run -d --name solidity-auditor \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --tmpfs /app/data:rw,uid=1000,gid=1000 \
+  --env-file .env \
+  -p 8080:8080 \
+  smart-contract-vuln-auditor:v1.0.0
+```
+
+### 3. Kubernetes, Render & Ubuntu VM
+
+```bash
+kubectl apply -f k8s/
+sudo bash deploy/vm/bootstrap.sh
+```
+
+Render blueprint included in [`render.yaml`](render.yaml).

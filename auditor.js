@@ -1,49 +1,21 @@
-const fs = require('fs');
+const fs = require("node:fs");
+const path = require("node:path");
+const { analyzeSolidity } = require("./src/services/solidityAnalyzer");
+const { buildSarif } = require("./src/services/sarifBuilder");
 
-const VULNERABILITY_PATTERNS = [
-    {
-        id: "REENTRANCY",
-        regex: /\.call\{value:/,
-        description: "Usage of .call{value: ...} found. Ensure state variables are updated BEFORE the external call to prevent Reentrancy attacks."
-    },
-    {
-        id: "TX_ORIGIN_AUTH",
-        regex: /tx\.origin\s*==/,
-        description: "tx.origin is used for authorization. This is vulnerable to phishing attacks. Use msg.sender instead."
-    },
-    {
-        id: "UNCHECKED_MATH",
-        regex: /block\.timestamp/,
-        description: "block.timestamp is used. Be aware that miners can manipulate this slightly."
-    }
-];
-
-function analyzeContract(filePath) {
-    console.log(`[*] Auditing Smart Contract: ${filePath}`);
-
-    if (!fs.existsSync(filePath)) {
-        console.error("[-] File not found.");
-        return;
-    }
-
-    const code = fs.readFileSync(filePath, 'utf-8');
-    const lines = code.split('\n');
-    let vulnerabilitiesFound = 0;
-
-    lines.forEach((line, index) => {
-        VULNERABILITY_PATTERNS.forEach(rule => {
-            if (rule.regex.test(line)) {
-                console.log(`\n[CRITICAL] Vuln ID: ${rule.id}`);
-                console.log(`  -> Line ${index + 1}: ${line.trim()}`);
-                console.log(`  -> Advice: ${rule.description}`);
-                vulnerabilitiesFound++;
-            }
-        });
-    });
-
-    console.log(`\n[*] Audit Complete. Total Vulnerabilities Found: ${vulnerabilitiesFound}`);
+const args = process.argv.slice(2);
+if (args[0] === "serve") {
+  require("./server");
+} else {
+  const targetArg = args.find((a) => !a.startsWith("--")) || path.join(__dirname, "contracts", "SampleVault.sol");
+  const sarifMode = args.includes("--sarif");
+  if (!fs.existsSync(targetArg)) {
+    process.stderr.write(`Contract file not found: ${targetArg}\n`);
+    process.exit(2);
+  }
+  const source = fs.readFileSync(targetArg, "utf8");
+  const report = analyzeSolidity(source, path.basename(targetArg));
+  const out = sarifMode ? buildSarif(path.basename(targetArg), report.findings) : report;
+  process.stdout.write(JSON.stringify(out, null, 2) + "\n");
+  process.exit(report.criticalCount > 0 ? 1 : 0);
 }
-
-// Check if file is passed as arg, else analyze the mock
-const targetFile = process.argv[2] || 'MockVulnerable.sol';
-analyzeContract(targetFile);

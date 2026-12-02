@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Contract Vuln Auditor v1.0 | Solidity SWC &amp; SARIF Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">SC</div>
+        <div>
+          <div class="title-row">
+            <h1>Smart Contract Vuln Auditor</h1>
+            <span class="badge">SOLIDITY SWC-101..124 • SARIF v2.1</span>
+          </div>
+          <p class="subtitle">Reentrancy &amp; tx.origin Static Analyzer • Unchecked Call Detection • SQLite WAL Audit Ledger</p>
+        </div>
+      </div>
+
+      <div class="auth-bar">
+        <span id="authStatus" class="pill pill-locked">AUDITOR LOCKED</span>
+        <input id="apiKeyInput" type="password" placeholder="Auditor API Key">
+        <button id="authBtn" type="button" class="btn btn-primary">Authenticate</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="kpi-label">CONTRACTS AUDITED</span>
+        <strong id="kpiAudits" class="kpi-val accent-cyan">0</strong>
+        <span class="kpi-sub">SQLite WAL Archive</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">CRITICAL SWC DEFECTS</span>
+        <strong id="kpiCriticals" class="kpi-val accent-rose">0</strong>
+        <span class="kpi-sub">Reentrancy / Auth / Delegatecall</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">LATEST POSTURE SCORE</span>
+        <strong id="kpiScore" class="kpi-val accent-emerald">—</strong>
+        <span class="kpi-sub">Weighted SWC Risk Index</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">SARIF STANDARD</span>
+        <strong class="kpi-val">2.1.0</strong>
+        <span class="kpi-sub">CI/CD Code Scanning Ready</span>
+      </article>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="auditPanel">Solidity Analyzer</button>
+      <button type="button" class="tab" data-tab="sarifPanel">SARIF v2.1 Artifact</button>
+      <button type="button" class="tab" data-tab="historyPanel">Persisted Audit History</button>
+    </nav>
+
+    <main>
+      <section id="auditPanel" class="panel active">
+        <form id="auditForm" class="card">
+          <div class="toolbar">
+            <div class="field">
+              <label for="contractName">Solidity Contract Name</label>
+              <input id="contractName" type="text" value="SampleVault.sol" required>
+            </div>
+            <div class="preset-btns">
+              <button id="loadVulnBtn" type="button" class="btn btn-ghost">Load SampleVault.sol (Vulnerable)</button>
+              <button id="loadSafeBtn" type="button" class="btn btn-ghost">Load HardenedVault.sol (Secure)</button>
+            </div>
+          </div>
+
+          <div class="field spacer">
+            <label for="sourceInput">Solidity Source Code (.sol)</label>
+            <textarea id="sourceInput" rows="10" required>// Loading SampleVault.sol preset...</textarea>
+          </div>
+
+          <div class="bar-end spacer">
+            <button id="runAuditBtn" type="submit" class="btn btn-primary">Run SWC Security Audit</button>
+          </div>
+        </form>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>SWC Findings &amp; Remediation Plan</h2>
+            <span id="verdictBadge" class="pill">Awaiting Audit</span>
+          </div>
+          <div id="findingsList" class="empty-note">Authenticate and click Run SWC Security Audit to inspect contract vulnerabilities.</div>
+        </article>
+      </section>
+
+      <section id="sarifPanel" class="panel">
+        <article class="card">
+          <div class="card-head">
+            <h2>SARIF v2.1.0 Security Report</h2>
+            <span class="pill">CI Artifact</span>
+          </div>
+          <pre id="sarifPre" class="code-box">Run a Solidity audit to view exported SARIF v2.1.0 JSON.</pre>
+        </article>
+      </section>
+
+      <section id="historyPanel" class="panel">
+        <article class="card">
+          <div class="card-head">
+            <h2>Audited Contracts (SQLite WAL)</h2>
+            <button id="refreshBtn" type="button" class="btn btn-ghost">Refresh</button>
+          </div>
+          <div id="historyList" class="empty-note">Authenticate to view stored contract audit history.</div>
+        </article>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

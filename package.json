@@ -1,9 +1,21 @@
 {
-    "name": "smart-contract-vuln-auditor",
-    "version": "1.0.0",
-    "description": "Static Analyzer for Solidity smart contracts",
-    "main": "auditor.js",
-    "scripts": {
-        "start": "node auditor.js"
-    }
+  "name": "smart-contract-vuln-auditor",
+  "version": "1.0.0",
+  "description": "Solidity Smart Contract Static Security Analyzer & Web3 Audit Workbench (SWC-101..116, SARIF v2.1, Node 22 SQLite WAL).",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-timeout=15000 tests/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "pino": "^9.6.0",
+    "zod": "^3.24.2"
+  },
+  "license": "MIT"
 }
